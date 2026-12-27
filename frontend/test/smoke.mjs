@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
 
@@ -322,7 +321,7 @@ for (const key of [
 const failures = [];
 process.on('unhandledRejection', (reason) => failures.push(reason));
 
-await import(pathToFileURL(new URL('../../src/Jellyfin.Plugin.PremiumUI/Web/app.js', import.meta.url).pathname).href);
+await import(new URL('../../src/Jellyfin.Plugin.PremiumUI/Web/app.js', import.meta.url).href);
 await new Promise((resolve) => setTimeout(resolve, 500));
 
 const document = window.document;

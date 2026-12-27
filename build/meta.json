@@ -5,8 +5,8 @@
   "overview": "Hero en Inicio, hover premium, estudios agrupados y recomendaciones propias, sin tocar Jellyfin Web.",
   "owner": "mauspancho",
   "category": "General",
-  "imageUrl": "https://raw.githubusercontent.com/mauspancho/Jellyfin.Plugin.PremiumUI/main/assets/cover.png",
-  "version": "0.32.2.0",
+  "imageUrl": "https://raw.githubusercontent.com/plexsrv4k-ux/Jellyfin.Plugin.PremiumUI/main/assets/cover.png",
+  "version": "0.33.0.0",
   "targetAbi": "12.4.0.0",
   "framework": "net10.0",
   "status": "Active",
@@ -14,5 +14,5 @@
   "artifacts": [
     "Jellyfin.Plugin.PremiumUI.dll"
   ],
-  "changelog": "- Nuevo color de borde para la barra superior flotante, configurable desde Diseno > Barra superior.\n- El borde es de 2 px y puede igualarse con el color de acento del banner principal para mantener el mismo estilo.\n- Vacio usa el borde sutil del tema; se mantienen transparencia, color de fondo y altura dinamica en Peliculas y Series."
+  "changelog": "- El boton Reproducir del hero reproduce tambien con las fuentes Aleatorio, Peliculas y Series.\n- Hero con sinopsis, puntuacion, generos, logo, boton de favorito y trailer de fondo opcional.\n- Filas nuevas: Top 10 del servidor, Porque viste... y genero del dia.\n- Cada usuario puede elegir su tema.\n- Recomendaciones y hero se recuperan tras un fallo de red y respetan el cambio de usuario.\n- Menos carga: estudios en cache, imagenes mas pequenas en movil y menos titulos pedidos."
 }

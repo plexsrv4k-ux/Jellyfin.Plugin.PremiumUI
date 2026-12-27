@@ -1,5 +1,6 @@
 type Key = 'play' | 'more' | 'previous' | 'next' | 'suggestions' | 'slide' | 'movies' | 'series' | 'recommendations'
-    | 'close' | 'loadMore' | 'loading' | 'titles' | 'noTitles' | 'loadError' | 'sortBy' | 'sortTitle' | 'sortYear' | 'sortAdded';
+    | 'close' | 'loadMore' | 'loading' | 'titles' | 'noTitles' | 'loadError' | 'sortBy' | 'sortTitle' | 'sortYear' | 'sortAdded'
+    | 'favorite' | 'theme' | 'serverTheme' | 'top' | 'because';
 
 const STRINGS: Record<string, Record<Key, string>> = {
     es: {
@@ -21,7 +22,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Ordenar por',
         sortTitle: 'Título (A-Z)',
         sortYear: 'Año (nuevos primero)',
-        sortAdded: 'Añadidos recientemente'
+        sortAdded: 'Añadidos recientemente',
+        favorite: 'Favorito',
+        theme: 'Tema',
+        serverTheme: 'Tema del servidor',
+        top: 'Top 10 del servidor',
+        because: 'Porque viste {x}'
     },
     en: {
         play: 'Play',
@@ -42,7 +48,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Sort by',
         sortTitle: 'Title (A-Z)',
         sortYear: 'Year (newest first)',
-        sortAdded: 'Recently added'
+        sortAdded: 'Recently added',
+        favorite: 'Favorite',
+        theme: 'Theme',
+        serverTheme: 'Server theme',
+        top: 'Server top 10',
+        because: 'Because you watched {x}'
     },
     pt: {
         play: 'Reproduzir',
@@ -63,7 +74,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Ordenar por',
         sortTitle: 'Título (A-Z)',
         sortYear: 'Ano (mais novos primeiro)',
-        sortAdded: 'Adicionados recentemente'
+        sortAdded: 'Adicionados recentemente',
+        favorite: 'Favorito',
+        theme: 'Tema',
+        serverTheme: 'Tema do servidor',
+        top: 'Top 10 do servidor',
+        because: 'Porque você assistiu {x}'
     },
     fr: {
         play: 'Lire',
@@ -84,7 +100,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Trier par',
         sortTitle: 'Titre (A-Z)',
         sortYear: 'Année (plus récents)',
-        sortAdded: 'Ajouts récents'
+        sortAdded: 'Ajouts récents',
+        favorite: 'Favori',
+        theme: 'Thème',
+        serverTheme: 'Thème du serveur',
+        top: 'Top 10 du serveur',
+        because: 'Parce que vous avez regardé {x}'
     },
     de: {
         play: 'Abspielen',
@@ -105,7 +126,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Sortieren nach',
         sortTitle: 'Titel (A-Z)',
         sortYear: 'Jahr (neueste zuerst)',
-        sortAdded: 'Kürzlich hinzugefügt'
+        sortAdded: 'Kürzlich hinzugefügt',
+        favorite: 'Favorit',
+        theme: 'Design',
+        serverTheme: 'Server-Design',
+        top: 'Server-Top-10',
+        because: 'Weil du {x} gesehen hast'
     },
     it: {
         play: 'Riproduci',
@@ -126,7 +152,12 @@ const STRINGS: Record<string, Record<Key, string>> = {
         sortBy: 'Ordina per',
         sortTitle: 'Titolo (A-Z)',
         sortYear: 'Anno (prima i più recenti)',
-        sortAdded: 'Aggiunti di recente'
+        sortAdded: 'Aggiunti di recente',
+        favorite: 'Preferito',
+        theme: 'Tema',
+        serverTheme: 'Tema del server',
+        top: 'Top 10 del server',
+        because: 'Perché hai guardato {x}'
     }
 };
 

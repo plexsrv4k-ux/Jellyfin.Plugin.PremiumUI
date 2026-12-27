@@ -10,7 +10,7 @@ import { applyHeaderLayout, resetHeaderLayout } from './core/headerLayout';
 import { onNavigate } from './core/router';
 import { mountDetails } from './details/details';
 import { mountHome } from './home/home';
-import { installLatestLimitHook } from './home/latestLimit';
+import { installLatestLimitHook, setLatestLimit } from './home/latestLimit';
 import { mountLibrary } from './library/library';
 import type { PremiumUiConfig, PremiumUiGlobal } from './types';
 
@@ -18,7 +18,7 @@ import type { PremiumUiConfig, PremiumUiGlobal } from './types';
 // el parche debe existir antes de que se monte Inicio.
 installLatestLimitHook();
 
-const VERSION = '0.32.2';
+const VERSION = '0.33.0';
 const LIBRARY_PAGES = ['moviesPage', 'tvshowsPage'];
 
 let current: PremiumUiConfig | null = null;
@@ -113,6 +113,7 @@ async function boot(force = false): Promise<void> {
         }
 
         document.documentElement.dataset.puiState = 'active';
+        setLatestLimit(config.home.recentlyAddedCount);
         applyDesign(config);
         applyBranding(config);
         run();

@@ -148,6 +148,106 @@ html[data-pui-home='on'] #homeTab .sections {
     background: rgba(255, 255, 255, 0.2);
 }
 
+.pui-hero-logo {
+    display: block;
+    max-width: min(24rem, 70%);
+    max-height: 8.5rem;
+    margin: 0 0 0.9rem;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.6));
+}
+
+/* Oculto a la vista, disponible para lectores de pantalla. */
+.pui-hero-title-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.pui-hero-facts {
+    margin: -0.7em 0 0.9em;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.pui-hero-overview {
+    display: -webkit-box;
+    max-width: 40rem;
+    margin: 0 0 1.2em;
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.98rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.pui-hero-favorite {
+    padding-inline: 0.75em;
+}
+
+.pui-hero-favorite[aria-pressed='true'] .material-icons {
+    color: #ff5a6e;
+}
+
+.pui-hero-theme {
+    position: absolute;
+    top: clamp(0.7rem, 1.5vw, 1.15rem);
+    right: clamp(0.7rem, 1.5vw, 1.15rem);
+    z-index: 2;
+    padding: 0.4em 0.7em;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    background: rgba(10, 12, 16, 0.55);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.pui-hero-theme option {
+    background: #14171f;
+    color: #ffffff;
+}
+
+.pui-hero-trailer {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    transform: translate(-50%, -50%) scale(1.2);
+    opacity: 0;
+    transition: opacity 600ms ease;
+    pointer-events: none;
+}
+
+.pui-hero-trailer.is-playing {
+    opacity: 1;
+}
+
+.pui-rec-rank {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    min-width: 1.5em;
+    padding: 0.1em 0.3em;
+    border-top-right-radius: var(--pui-radius-md);
+    background: var(--pui-accent);
+    color: var(--pui-accent-contrast);
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+}
+
 /* ---------- Controles del carrusel ---------- */
 
 .pui-hero-nav {
@@ -518,6 +618,15 @@ html[data-pui-home='on'] :is(#homeTab, [data-pui-library]) .itemProgressBarForeg
         margin-bottom: 0.9em;
     }
 
+    .pui-hero-logo {
+        max-height: 5rem;
+    }
+
+    .pui-hero-overview {
+        font-size: 0.88rem;
+        -webkit-line-clamp: 2;
+    }
+
     .pui-hero-button {
         padding: 0.6em 1.05em;
     }
@@ -539,12 +648,12 @@ html[data-pui-home='on'] :is(#homeTab, [data-pui-library]) .itemProgressBarForeg
  * Fila de recomendaciones: tarjetas propias con la misma elevación y el mismo
  * acento que el resto de Inicio, en un carrusel horizontal nativo del plugin.
  */
-html[data-pui-home='on'] #homeTab .pui-recommendations-section {
+html[data-pui-home='on'] #homeTab :is(.pui-recommendations-section, .pui-extra-section) {
     position: relative;
     margin-bottom: 1.6rem;
 }
 
-html[data-pui-home='on'] #homeTab .pui-recommendations-section .sectionTitleContainer {
+html[data-pui-home='on'] #homeTab :is(.pui-recommendations-section, .pui-extra-section) .sectionTitleContainer {
     margin-bottom: 0.7rem;
 }
 
@@ -579,7 +688,7 @@ html[data-pui-home='on'] #homeTab .pui-rec-row::-webkit-scrollbar {
     display: none;
 }
 
-html[data-pui-home='on'] #homeTab .pui-recommendations-section .emby-scrollbuttons {
+html[data-pui-home='on'] #homeTab :is(.pui-recommendations-section, .pui-extra-section) .emby-scrollbuttons {
     position: absolute;
     top: 0;
     right: 0;
@@ -587,12 +696,12 @@ html[data-pui-home='on'] #homeTab .pui-recommendations-section .emby-scrollbutto
     display: flex;
 }
 
-html[data-pui-home='on'] #homeTab .pui-recommendations-section .emby-scrollbuttons[hidden] {
+html[data-pui-home='on'] #homeTab :is(.pui-recommendations-section, .pui-extra-section) .emby-scrollbuttons[hidden] {
     display: none;
 }
 
 @media (max-width: 50em) {
-    html[data-pui-home='on'] #homeTab .pui-recommendations-section .emby-scrollbuttons {
+    html[data-pui-home='on'] #homeTab :is(.pui-recommendations-section, .pui-extra-section) .emby-scrollbuttons {
         right: 0.4rem;
     }
 }

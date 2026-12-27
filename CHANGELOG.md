@@ -2,6 +2,15 @@
 
 Todas las versiones siguen `MAJOR.MINOR.PATCH.BUILD`, el formato de Jellyfin.
 
+## 0.33.0.0
+
+- El boton Reproducir del hero reproduce tambien con las fuentes Aleatorio, Peliculas y Series.
+- Hero con sinopsis, puntuacion, generos, logo, boton de favorito y trailer de fondo opcional.
+- Filas nuevas: Top 10 del servidor, Porque viste... y genero del dia.
+- Cada usuario puede elegir su tema.
+- Recomendaciones y hero se recuperan tras un fallo de red y respetan el cambio de usuario.
+- Menos carga: estudios en cache, imagenes mas pequenas en movil y menos titulos pedidos.
+
 ## 1.0.0.0 — Fase 1
 
 ### Añadido

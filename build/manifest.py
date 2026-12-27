@@ -7,7 +7,7 @@ necesita la URL del ZIP instalable y su checksum **MD5** en hexadecimal, que es
 lo que valida el servidor antes de extraer el paquete.
 
 Uso:
-    python3 build/manifest.py                 # usa el ZIP de dist/ y meta.json
+    python3 build/manifest.py                 # usa el ZIP de releases/ y meta.json
     python3 build/manifest.py --tag v0.23.0   # fuerza la etiqueta de la release
     python3 build/manifest.py --repo otro/repo
 
@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 META_PATH = ROOT / "build" / "meta.json"
-DIST_DIR = ROOT / "dist"
+DIST_DIR = ROOT / "releases"
 MANIFEST_PATH = ROOT / "manifest.json"
 DEFAULT_REPO = "mauspancho/Jellyfin.Plugin.PremiumUI"
 
@@ -88,7 +88,7 @@ def build_entry(meta: dict, repo: str, tag: str) -> dict:
         "version": version,
         "changelog": meta.get("changelog", ""),
         "targetAbi": meta["targetAbi"],
-        "sourceUrl": f"https://github.com/{repo}/releases/download/{tag}/{zip_name}",
+        "sourceUrl": f"https://raw.githubusercontent.com/{repo}/main/releases/{zip_name}",
         "checksum": md5_of(zip_path),
         "timestamp": timestamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

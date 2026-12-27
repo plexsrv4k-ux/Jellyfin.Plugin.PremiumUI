@@ -1,5 +1,6 @@
 using Jellyfin.Plugin.PremiumUI.Diagnostics;
 using Jellyfin.Plugin.PremiumUI.Hosting;
+using Jellyfin.Plugin.PremiumUI.Library;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
@@ -17,6 +18,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddSingleton<IntegrationStatus>();
         serviceCollection.AddSingleton<PremiumUiWebAssets>();
+        serviceCollection.AddSingleton<LibraryCache>();
         serviceCollection.AddSingleton<IBaseUrlProvider, ServerBaseUrlProvider>();
         serviceCollection.AddTransient<IStartupFilter, PremiumUiStartupFilter>();
     }

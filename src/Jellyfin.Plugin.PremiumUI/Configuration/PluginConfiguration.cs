@@ -265,6 +265,36 @@ public sealed class HomeOptions
     /// An empty list is completed with the canonical defaults while enabled.
     /// </summary>
     public List<string> Studios { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets a value indicating whether synopsis, rating, genres, logo and favorite button are shown in the hero.
+    /// </summary>
+    public bool HeroDetails { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a muted YouTube trailer plays behind the hero.
+    /// </summary>
+    public bool HeroTrailers { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the "most watched on this server" row is rendered.
+    /// </summary>
+    public bool TopRow { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the "because you watched" row is rendered.
+    /// </summary>
+    public bool BecauseRow { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the genre of the day row is rendered.
+    /// </summary>
+    public bool GenreRow { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether each user may pick a theme in their own browser.
+    /// </summary>
+    public bool UserThemes { get; set; } = true;
 }
 
 /// <summary>

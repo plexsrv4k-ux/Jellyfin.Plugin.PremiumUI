@@ -12,6 +12,19 @@ Plugin para **Jellyfin 12.4.0** que mejora únicamente la **pantalla de inicio**
 - Configuración global desde **Dashboard → Plugins → Jellyfin Premium UI**.
 - Sin frameworks de frontend (no React/Vue/Angular/jQuery en el plugin).
 
+## Novedades de esta versión personal (0.33.0)
+
+Fork de [mauspancho/Jellyfin.Plugin.PremiumUI](https://github.com/mauspancho/Jellyfin.Plugin.PremiumUI) (GPL-3.0) con estos cambios:
+
+- "Reproducir" reproduce también con las fuentes Aleatorio, Películas y Series.
+- Banner con sinopsis, puntuación, géneros, logo, favorito y tráiler de YouTube opcional (desactivado de serie).
+- Filas nuevas: Top 10 del servidor, "Porque viste…" y género del día.
+- Tema por usuario, guardado en su navegador.
+- Caché de estudios en el servidor, imágenes menores en móvil y menos títulos pedidos.
+- Recuperación tras fallos de red y cambio de usuario correcto en el banner.
+
+Las opciones están en el panel del plugin, sección **Inicio → Extras**.
+
 ## Estado
 
 **Fase 3 completada:** además de inyectar su bloque en `/web/` y servir assets
@@ -42,48 +55,16 @@ mediante un frontend propio (≈ 48 KB JS + 34 KB CSS, ≈ 14 KB + 5 KB comprimi
 ## Compilar y empaquetar
 
 ```bash
-cd Jellyfin.Plugin.PremiumUI
-./build/package.sh
+python build/package.py --repo plexsrv4k-ux/Jellyfin.Plugin.PremiumUI
 ```
 
-El script compila el frontend con Vite, lo deja en `src/Jellyfin.Plugin.PremiumUI/Web/`
-(`app.js` y `app.css`), compila el backend en Release, genera
-`dist/Jellyfin.PremiumUI_<versión>.zip` y actualiza `manifest.json` con la
-versión nueva, la URL de la release y su checksum MD5:
+Compila el frontend y el backend, crea `releases/Jellyfin.PremiumUI_<versión>.zip`
+y actualiza `manifest.json` con su URL y MD5. El ZIP se sirve desde el propio
+repositorio, así que para publicar basta con hacer push a `main`.
 
-```
-Jellyfin.Plugin.PremiumUI.dll
-meta.json
-THIRD-PARTY-NOTICES.md
-```
-
-Opciones:
-
-```bash
-./build/package.sh --no-build      # reutiliza la compilación Release existente
-./build/package.sh --no-manifest   # no toca manifest.json
-DOTNET=/ruta/a/dotnet ./build/package.sh
-```
-
-Si falta `frontend/node_modules`, el script ejecuta `npm ci` automáticamente.
-
-La versión vive en dos sitios que deben coincidir: `build/meta.json` (`version`,
-cuatro componentes, p. ej. `0.23.0.0`) y el `Version`/`AssemblyVersion` del
-`.csproj`. La etiqueta de la release se deriva quitando el último componente
-(`v0.23.0`). Para publicar una versión nueva:
-
-1. Sube la versión en `build/meta.json`, el `.csproj`, `frontend/package.json`,
-   `frontend/src/main.ts`, `IntegrationStatus.cs` y `PremiumUiWebAssets.cs`.
-2. Añade la entrada al `CHANGELOG.md`.
-3. `./build/package.sh` (regenera también `manifest.json`).
-4. `git add -A && git commit -m "..." && git push`.
-5. `gh release create vX.Y.Z dist/Jellyfin.PremiumUI_X.Y.Z.0.zip`.
-6. Comprueba que la URL `sourceUrl` del manifest descarga el ZIP y que el MD5
-   coincide (`python3 build/manifest.py` lo imprime).
-
-El catálogo de Jellyfin valida el **MD5** del ZIP, no SHA256; por eso
-`manifest.py` calcula ese hash. Si se sube el ZIP a la release después de
-generar el manifest, hay que volver a ejecutar el script.
+Para una versión nueva, cambia el número en `build/meta.json`, el `.csproj`,
+`frontend/package.json`, `frontend/src/main.ts`, `IntegrationStatus.cs` y
+`PremiumUiWebAssets.cs`, y añade la entrada al `CHANGELOG.md`.
 
 ## Frontend
 
@@ -92,7 +73,7 @@ cd frontend
 npm ci
 npm run build       # genera app.js y app.css y los minifica con esbuild
 npm run typecheck   # TypeScript en modo estricto
-npm run test:smoke  # prueba jsdom del orden, el hero y Detalles
+npm run test:smoke  # pruebas jsdom de Inicio, el hero, las filas extra y Detalles
 ```
 
 El bundle se escribe directamente en `src/Jellyfin.Plugin.PremiumUI/Web/` porque el
@@ -117,7 +98,7 @@ complementos de Jellyfin, así que no hace falta copiar archivos a mano:
 
    ```text
    Nombre: Jellyfin Premium UI
-   URL:    https://raw.githubusercontent.com/mauspancho/Jellyfin.Plugin.PremiumUI/main/manifest.json
+   URL:    https://raw.githubusercontent.com/plexsrv4k-ux/Jellyfin.Plugin.PremiumUI/main/manifest.json
    ```
 
 3. Guarda, ve a la pestaña **Catálogo** y busca **Jellyfin Premium UI**.
@@ -233,7 +214,7 @@ La subsección "Barra superior" del bloque Diseño despega la cabecera del borde
 
 ### Recién agregados
 
-Las filas nativas "Agregado recientemente en Películas" y "Agregado recientemente en Series" tienen su propio número de tarjetas. Jellyfin pide siempre 16 a `/Items/Latest`; el plugin eleva esa petición a 30 y oculta en el DOM el excedente con la clase `pui-card-trimmed`, sin borrar nodos. Por eso el ajuste "Tarjetas en agregado recientemente" (4–30, 16 por defecto) se aplica al instante desde el panel, tanto al bajar como al subir el número, y no afecta a los demás carruseles.
+Las filas nativas "Agregado recientemente en Películas" y "Agregado recientemente en Series" tienen su propio número de tarjetas. Jellyfin pide siempre 16 a `/Items/Latest`; el plugin ajusta esa petición al número elegido (mínimo 16, máximo 30) y oculta en el DOM el excedente con la clase `pui-card-trimmed`, sin borrar nodos. Por eso el ajuste "Tarjetas en agregado recientemente" (4–30, 16 por defecto) se aplica al instante al bajar el número (para subirlo por encima de 16 puede hacer falta recargar) y no afecta a los demás carruseles.
 
 ### Efecto de cada opción
 
@@ -264,7 +245,7 @@ Las filas nativas "Agregado recientemente en Películas" y "Agregado recientemen
 | Orden de secciones | lista | Reordena las filas visibles reconocidas, incluidas las envueltas en `.sectionN`; agrupa todas las filas de continuar y deja fijo el Hero. Incluye "Estudios" (si está activa) y "Mis contenidos". Las filas ocultas y las desconocidas no se mueven |
 | Elementos en el hero | 4–20 | Cuántos títulos puede rotar el hero; las tarjetas de recién agregados se ajustan aparte |
 | Recomendaciones a mostrar | 4–20 | Número de tarjetas de la fila de recomendaciones, independiente del hero |
-| Tarjetas en agregado recientemente | 4–30 | Número de tarjetas de las filas nativas "Agregado recientemente en Películas/Series". El plugin pide hasta 30 al servidor y oculta el excedente, así el cambio se aplica al instante sin recargar; 16 por defecto |
+| Tarjetas en agregado recientemente | 4–30 | Número de tarjetas de las filas nativas "Agregado recientemente en Películas/Series". El plugin pide al servidor el número elegido (mínimo 16) y oculta el excedente; subirlo puede requerir recargar. 16 por defecto |
 | Colecciones por estudio | on/off + lista | Fila de logos centrada, por defecto bajo el hero; logo y vídeo curados con fallback al logo del servidor. Los estudios de una misma marca se agrupan en una sola casilla (Disney, Marvel, DC…) y el clic abre todos sus títulos juntos. Lista vacía = Disney, Marvel, DC, Paramount, Netflix; máx. 40 |
 | Backdrop de Detalles | on/off | Altura, saturación y degradados de `#itemBackdrop` |
 | Metadatos | on/off | Tipografía y espaciado de la información principal |

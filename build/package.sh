@@ -3,7 +3,7 @@
 # Empaqueta Jellyfin Premium UI en un ZIP instalable.
 #
 # Uso:
-#   ./build/package.sh            # compila Release y genera dist/Jellyfin.PremiumUI_<version>.zip
+#   ./build/package.sh            # compila Release y genera releases/Jellyfin.PremiumUI_<version>.zip
 #   ./build/package.sh --no-build   # reutiliza la compilación Release existente
 #   ./build/package.sh --no-manifest # no regenera manifest.json
 #
@@ -13,7 +13,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOTNET="${DOTNET:-dotnet}"
 PROJECT="$ROOT_DIR/src/Jellyfin.Plugin.PremiumUI/Jellyfin.Plugin.PremiumUI.csproj"
 META="$ROOT_DIR/build/meta.json"
-OUT_DIR="$ROOT_DIR/dist"
+OUT_DIR="$ROOT_DIR/releases"
 STAGE_DIR="$OUT_DIR/stage"
 
 if ! command -v python3 >/dev/null 2>&1; then

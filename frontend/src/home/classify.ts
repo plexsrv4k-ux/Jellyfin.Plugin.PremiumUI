@@ -107,6 +107,11 @@ export function classifySection(section: HTMLElement): SectionKind | null {
         return 'estudios';
     }
 
+    // Las filas adicionales no participan en el orden configurable.
+    if (section.dataset.puiExtraRow) {
+        return null;
+    }
+
     if (section.dataset.puiRecommendations === 'on') {
         return 'recommendations';
     }

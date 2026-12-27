@@ -1,6 +1,6 @@
 /**
  * Jellyfin pide a `/Items/Latest` un límite fijo de 16 tarjetas. Para poder
- * mostrar hasta 30 sin recargar la vista, se reescribe el parámetro `limit` de
+ * mostrar hasta 30, se reescribe el parámetro `limit` de
  * esas peticiones y el excedente se oculta en el DOM (`applyRecentLimit`).
  *
  * El parche se instala al cargar el script, antes de que Jellyfin monte Inicio.
@@ -8,10 +8,41 @@
  * Jellyfin Web 12.4 para esta llamada; `fetch` no interviene.
  */
 
-const REQUESTED_LIMIT = 30;
+const NATIVE_LIMIT = 16;
+const MAX_LIMIT = 30;
+const STORAGE_KEY = 'premiumui-latest-limit';
 const PATCH_FLAG = '__premiumUiLatestLimit__';
 
 type PatchedWindow = Window & { [PATCH_FLAG]?: boolean };
+
+/**
+ * El parche se instala antes de conocer la configuración, así que usa el último
+ * valor visto en este navegador; la primera vez pide el máximo.
+ */
+let requested = clampLimit(readStored());
+
+function readStored(): number {
+    try {
+        return Number(window.localStorage.getItem(STORAGE_KEY)) || MAX_LIMIT;
+    } catch {
+        return MAX_LIMIT;
+    }
+}
+
+function clampLimit(value: number): number {
+    return Math.min(MAX_LIMIT, Math.max(NATIVE_LIMIT, Math.round(value)));
+}
+
+/** Guarda el número de tarjetas configurado para no pedir más de lo necesario. */
+export function setLatestLimit(value: number | undefined): void {
+    requested = clampLimit(value ?? NATIVE_LIMIT);
+
+    try {
+        window.localStorage.setItem(STORAGE_KEY, String(requested));
+    } catch {
+        // Sin almacenamiento, el valor solo dura esta sesión.
+    }
+}
 
 function rewrite(url: string): string {
     if (!/\/Items\/Latest(?:[/?]|$)/.test(url)) {
@@ -19,10 +50,10 @@ function rewrite(url: string): string {
     }
 
     if (/([?&]limit=)\d+/i.test(url)) {
-        return url.replace(/([?&]limit=)\d+/i, `$1${REQUESTED_LIMIT}`);
+        return url.replace(/([?&]limit=)\d+/i, `$1${requested}`);
     }
 
-    return `${url}${url.includes('?') ? '&' : '?'}limit=${REQUESTED_LIMIT}`;
+    return `${url}${url.includes('?') ? '&' : '?'}limit=${requested}`;
 }
 
 /**

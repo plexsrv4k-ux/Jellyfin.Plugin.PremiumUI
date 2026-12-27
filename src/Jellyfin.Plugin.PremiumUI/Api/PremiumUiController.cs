@@ -23,22 +23,22 @@ namespace Jellyfin.Plugin.PremiumUI.Api;
 public sealed class PremiumUiController : ControllerBase
 {
     private readonly IServerApplicationHost _applicationHost;
-    private readonly ILibraryManager _libraryManager;
+    private readonly LibraryCache _cache;
     private readonly IntegrationStatus _status;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PremiumUiController"/> class.
     /// </summary>
     /// <param name="applicationHost">Jellyfin application host.</param>
-    /// <param name="libraryManager">Library manager.</param>
+    /// <param name="cache">Library cache.</param>
     /// <param name="status">Shared integration status.</param>
     public PremiumUiController(
         IServerApplicationHost applicationHost,
-        ILibraryManager libraryManager,
+        LibraryCache cache,
         IntegrationStatus status)
     {
         _applicationHost = applicationHost;
-        _libraryManager = libraryManager;
+        _cache = cache;
         _status = status;
     }
 
@@ -106,7 +106,7 @@ public sealed class PremiumUiController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
 
-        var (_, entries) = LoadStudios();
+        var (_, entries) = _cache.GetStudios(refresh: true);
         var groups = StudioGrouper.Group(entries);
         var studios = entries
             .Select(item => new StudioOptionDto(item.Id, item.Name))
@@ -121,23 +121,23 @@ public sealed class PremiumUiController : ControllerBase
         return Ok(new StudioListDto(studios.Length, studios, grouped));
     }
 
-    private (BaseItem[] Items, StudioEntry[] Entries) LoadStudios()
+    /// <summary>
+    /// Identifiers of the most watched titles. The browser resolves them with
+    /// the user's own permissions, so hidden titles are never displayed.
+    /// </summary>
+    /// <returns>Item identifiers, best first.</returns>
+    [HttpGet("Top")]
+    [Authorize]
+    public ActionResult<IReadOnlyList<string>> GetTop()
     {
-        var items = _libraryManager
-            .GetItemList(new InternalItemsQuery
-            {
-                IncludeItemTypes = [BaseItemKind.Studio],
-                Recursive = true,
-                Limit = 10000
-            })
-            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
-            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(item => item.Name, StringComparer.Ordinal)
-            .ToArray();
+        Response.Headers.CacheControl = "private, no-store";
 
-        return (
-            items,
-            items.Select(item => new StudioEntry(item.Id.ToString("N"), item.Name)).ToArray());
+        if (PremiumUiPlugin.Instance?.Configuration.Home.TopRow == false)
+        {
+            return Ok(Array.Empty<string>());
+        }
+
+        return Ok(_cache.GetTop().Select(id => id.ToString("N")).ToArray());
     }
 
     private static StudioCollectionBootstrapDto ToBootstrap(
@@ -207,7 +207,7 @@ public sealed class PremiumUiController : ControllerBase
             && normalized.Home.StudiosEnabled
             && normalized.Home.Studios.Count > 0)
         {
-            var (items, entries) = LoadStudios();
+            var (items, entries) = _cache.GetStudios();
             var groups = StudioGrouper.Group(entries);
             var resolved = StudioGrouper.Resolve(groups, entries, normalized.Home.Studios);
             var byId = items.ToDictionary(item => item.Id.ToString("N"), StringComparer.Ordinal);
@@ -255,7 +255,13 @@ public sealed class PremiumUiController : ControllerBase
                 StudioSections: normalized.Home.StudiosEnabled
                     ? normalized.Home.Studios.ToArray()
                     : Array.Empty<string>(),
-                StudioCollections: collections),
+                StudioCollections: collections,
+                HeroDetails: normalized.Home.HeroDetails,
+                HeroTrailers: normalized.Home.HeroTrailers,
+                TopRow: normalized.Home.TopRow,
+                BecauseRow: normalized.Home.BecauseRow,
+                GenreRow: normalized.Home.GenreRow,
+                UserThemes: normalized.Home.UserThemes),
             Branding: new BrandingBootstrapDto(
                 normalized.Branding.Logo,
                 normalized.Branding.Title),
@@ -375,7 +381,13 @@ public sealed record HomeBootstrapDto(
     [property: JsonPropertyName("recommendationsCount")] int RecommendationsCount,
     [property: JsonPropertyName("recentlyAddedCount")] int RecentlyAddedCount,
     [property: JsonPropertyName("studioSections")] string[] StudioSections,
-    [property: JsonPropertyName("studioCollections")] IReadOnlyList<StudioCollectionBootstrapDto> StudioCollections);
+    [property: JsonPropertyName("studioCollections")] IReadOnlyList<StudioCollectionBootstrapDto> StudioCollections,
+    [property: JsonPropertyName("heroDetails")] bool HeroDetails = false,
+    [property: JsonPropertyName("heroTrailers")] bool HeroTrailers = false,
+    [property: JsonPropertyName("topRow")] bool TopRow = false,
+    [property: JsonPropertyName("becauseRow")] bool BecauseRow = false,
+    [property: JsonPropertyName("genreRow")] bool GenreRow = false,
+    [property: JsonPropertyName("userThemes")] bool UserThemes = false);
 
 /// <summary>
 /// Details options for the frontend.

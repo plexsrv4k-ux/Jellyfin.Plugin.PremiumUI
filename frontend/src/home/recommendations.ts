@@ -7,7 +7,7 @@ const MARKER = 'puiRecommendations';
 const SECTION_SELECTOR = 'section.pui-recommendations-section';
 const TYPES = 'Movie,Series';
 
-interface RecommendationItem {
+export interface RecommendationItem {
     Id: string;
     Name: string;
     Type: string;
@@ -31,6 +31,22 @@ const scrollers = new WeakMap<HTMLElement, ScrollerState>();
 let cache: CacheEntry | null = null;
 
 /**
+ * Tras un fallo o una respuesta vacía no se vuelve a insertar la fila hasta
+ * que pase este plazo. Sin él, insertarla y retirarla despertaría al observer
+ * de Inicio en bucle; con él, un corte de red se recupera pronto.
+ */
+const RETRY_MS = 30_000;
+let blocked: { key: string; until: number } | null = null;
+
+function block(key: string): void {
+    blocked = { key, until: Date.now() + RETRY_MS };
+
+    if (cache?.key === key) {
+        cache = null;
+    }
+}
+
+/**
  * Fila de recomendaciones de Inicio.
  *
  * Usa `Items/Suggestions`, que Jellyfin calcula a partir del historial del
@@ -48,6 +64,12 @@ export function applyRecommendations(container: HTMLElement, home: HomeConfig): 
     const userId = currentUserId();
     const key = `${userId}|${limit}`;
 
+    if (blocked?.key === key && Date.now() < blocked.until) {
+        container.dataset[MARKER + 'Key'] = key;
+        removeSections(container);
+        return;
+    }
+
     // La sección se crea antes de pedir los datos para que el orden de
     // secciones la coloque en su sitio desde el primer render.
     container.dataset[MARKER + 'Key'] = key;
@@ -59,6 +81,7 @@ export function applyRecommendations(container: HTMLElement, home: HomeConfig): 
         }
 
         if (items.length === 0) {
+            block(key);
             removeSections(container);
             return;
         }
@@ -66,6 +89,8 @@ export function applyRecommendations(container: HTMLElement, home: HomeConfig): 
         render(container, items, home);
     }).catch(() => {
         // Si ambas peticiones fallan, la fila se retira sin romper Inicio.
+        block(key);
+
         if (container.dataset[MARKER + 'Key'] === key) {
             removeSections(container);
         }
@@ -86,6 +111,12 @@ function removeSections(container: HTMLElement): void {
         scrollers.delete(section);
         section.remove();
     }
+}
+
+/** Suelta el observer de una fila antes de retirarla. */
+export function releaseScroller(section: HTMLElement): void {
+    scrollers.get(section)?.observer?.disconnect();
+    scrollers.delete(section);
 }
 
 function ensureSection(container: HTMLElement, home: HomeConfig): HTMLElement {
@@ -124,7 +155,7 @@ function ensureSection(container: HTMLElement, home: HomeConfig): HTMLElement {
     return section;
 }
 
-function buildScrollButton(
+export function buildScrollButton(
     direction: 'left' | 'right',
     icon: string,
     title: string
@@ -147,7 +178,7 @@ function buildScrollButton(
  * `disabled` se recalcula en cada scroll y cuando cambia el tamaño de la fila;
  * no hay temporizadores ni sondeos.
  */
-function ensureScroller(section: HTMLElement): void {
+export function ensureScroller(section: HTMLElement): void {
     if (scrollers.has(section)) {
         updateScrollButtons(section);
         return;
@@ -308,7 +339,7 @@ async function fetchRecommendations(limit: number, userId: string): Promise<Reco
     );
 }
 
-async function requestItems(url: string): Promise<RecommendationItem[]> {
+export async function requestItems(url: string): Promise<RecommendationItem[]> {
     const response = await window.ApiClient!.getJSON<{ Items?: RecommendationItem[] }>(url);
     const seen = new Set<string>();
     const result: RecommendationItem[] = [];
@@ -370,7 +401,7 @@ function render(container: HTMLElement, items: RecommendationItem[], home: HomeC
     updateScrollButtons(section);
 }
 
-function buildCard(item: RecommendationItem): HTMLAnchorElement {
+export function buildCard(item: RecommendationItem): HTMLAnchorElement {
     const link = create('a', 'pui-rec-card') as HTMLAnchorElement;
     const serverId = window.ApiClient?.serverId?.();
     link.href = `#/details?id=${encodeURIComponent(item.Id)}`
@@ -440,7 +471,7 @@ function currentUserId(): string {
     }
 }
 
-function itemsUrl(): string {
+export function itemsUrl(): string {
     return window.ApiClient!.getUrl('Items');
 }
 

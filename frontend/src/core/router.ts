@@ -35,7 +35,8 @@ function ensurePatched(): void {
         };
 
         for (const eventName of ['popstate', 'hashchange', 'viewshow', 'pageshow', 'viewhide', 'viewbeforehide']) {
-            document.addEventListener(eventName, schedule, true);
+            // En `window`: `popstate` y `hashchange` nunca pasan por `document`.
+            window.addEventListener(eventName, schedule, true);
         }
     }
 

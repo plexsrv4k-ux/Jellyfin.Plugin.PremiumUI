@@ -301,7 +301,7 @@
                     <div class="premiumUiField">
                         <label for="homeRecentlyAddedCount">Tarjetas en "Agregado recientemente"</label>
                         <input type="number" id="homeRecentlyAddedCount" min="4" max="30" step="1">
-                        <p class="premiumUiHint">Cuántas tarjetas muestran las filas nativas de recién agregados (Películas y Series). Se piden hasta 30 al servidor y se recortan al número elegido; el cambio se aplica al instante.</p>
+                        <p class="premiumUiHint">Cuántas tarjetas muestran las filas nativas de recién agregados (Películas y Series). Bajar el número se aplica al instante; para subirlo por encima de 16 puede hacer falta recargar la página.</p>
                     </div>
                 </div>
 
@@ -336,6 +336,35 @@
                 </div>
 
                 <p class="premiumUiHint">Estas casillas muestran u ocultan las filas de Inicio. "Mis contenidos" es la fila de accesos a las bibliotecas; si la desmarcas desaparece y su espacio lo ocupa la siguiente sección. "Recomendaciones" crea una fila propia del plugin con sugerencias basadas en el historial del usuario; si aún no ha visto nada, muestra películas y series aleatorias. El Hero tiene su propia selección de contenido y sigue funcionando aunque se desmarque una fila.</p>
+
+                <h3 class="premiumUiSubheading">Extras</h3>
+                <div class="premiumUiGrid">
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeHeroDetails">
+                        <span>Sinopsis, puntuación, logo y favoritos en el Hero</span>
+                    </label>
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeHeroTrailers">
+                        <span>Tráiler de fondo en el Hero (YouTube)</span>
+                    </label>
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeTopRow">
+                        <span>Fila: Top 10 del servidor</span>
+                    </label>
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeBecauseRow">
+                        <span>Fila: Porque viste…</span>
+                    </label>
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeGenreRow">
+                        <span>Fila: género del día</span>
+                    </label>
+                    <label class="premiumUiToggle">
+                        <input type="checkbox" id="homeUserThemes">
+                        <span>Cada usuario elige su tema</span>
+                    </label>
+                </div>
+                <p class="premiumUiHint">Las filas nuevas aparecen debajo de las demás. El Top 10 cuenta lo visto por todos los usuarios, pero cada uno solo ve títulos a los que tiene acceso. Los tráileres se cargan desde YouTube sin sonido, solo en pantallas grandes, y YouTube recibe la conexión del navegador. El tema elegido por cada usuario se guarda en su navegador.</p>
 
                 <h3 class="premiumUiSubheading">Colecciones por estudio</h3>
                 <div class="premiumUiGrid premiumUiGridTwo">
@@ -2121,6 +2150,12 @@
                 setChecked('homeSeries', home.Series !== false);
                 setChecked('homeRecommendations', home.Recommendations !== false);
                 setChecked('homeStudiosEnabled', home.StudiosEnabled !== false);
+                setChecked('homeHeroDetails', home.HeroDetails !== false);
+                setChecked('homeHeroTrailers', home.HeroTrailers === true);
+                setChecked('homeTopRow', home.TopRow !== false);
+                setChecked('homeBecauseRow', home.BecauseRow !== false);
+                setChecked('homeGenreRow', home.GenreRow !== false);
+                setChecked('homeUserThemes', home.UserThemes !== false);
                 state.studioNames = normalizeStudios(home.Studios);
 
                 if (state.studioNames.length === 0) {
@@ -2189,7 +2224,13 @@
                         RecommendationsCount: intValue('homeRecommendationsCount', 12, 4, 20),
                         RecentlyAddedCount: intValue('homeRecentlyAddedCount', 16, 4, 30),
                         StudiosEnabled: byId('homeStudiosEnabled').checked,
-                        Studios: state.studioNames.slice()
+                        Studios: state.studioNames.slice(),
+                        HeroDetails: byId('homeHeroDetails').checked,
+                        HeroTrailers: byId('homeHeroTrailers').checked,
+                        TopRow: byId('homeTopRow').checked,
+                        BecauseRow: byId('homeBecauseRow').checked,
+                        GenreRow: byId('homeGenreRow').checked,
+                        UserThemes: byId('homeUserThemes').checked
                     },
                     Details: {
                         Backdrop: byId('detailsBackdrop').checked,

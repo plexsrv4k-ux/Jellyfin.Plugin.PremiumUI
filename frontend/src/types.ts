@@ -41,6 +41,12 @@ export interface HomeConfig {
     recentlyAddedCount?: number;
     studioSections: string[];
     studioCollections?: StudioCollection[];
+    heroDetails?: boolean;
+    heroTrailers?: boolean;
+    topRow?: boolean;
+    becauseRow?: boolean;
+    genreRow?: boolean;
+    userThemes?: boolean;
 }
 
 export interface StudioDto {
@@ -86,6 +92,7 @@ export interface ApiClientLike {
     getUrl(path: string): string;
     getCurrentUserId?(): string;
     serverId(): string;
+    updateFavoriteStatus?(userId: string, itemId: string, isFavorite: boolean): Promise<unknown>;
 }
 
 export interface PremiumUiGlobal {

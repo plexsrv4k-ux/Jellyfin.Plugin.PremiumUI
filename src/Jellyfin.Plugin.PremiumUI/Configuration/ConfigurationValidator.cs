@@ -267,7 +267,13 @@ public static class ConfigurationValidator
                 4,
                 30),
             StudiosEnabled = source.StudiosEnabled,
-            Studios = NormalizeStudios(source.Studios, source.StudiosEnabled)
+            Studios = NormalizeStudios(source.Studios, source.StudiosEnabled),
+            HeroDetails = source.HeroDetails,
+            HeroTrailers = source.HeroTrailers,
+            TopRow = source.TopRow,
+            BecauseRow = source.BecauseRow,
+            GenreRow = source.GenreRow,
+            UserThemes = source.UserThemes
         };
     }
 

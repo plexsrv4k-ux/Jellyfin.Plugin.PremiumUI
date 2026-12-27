@@ -1,4 +1,5 @@
 import type { PremiumUiConfig } from '../types';
+import { userTheme } from './userTheme';
 
 const CARD_SCALES: Record<string, number> = {
     small: 0.86,
@@ -14,7 +15,9 @@ export function applyDesign(config: PremiumUiConfig): void {
     const root = document.documentElement;
     const design = config.design;
 
-    root.dataset.puiTheme = design.theme;
+    // Un tema elegido por el usuario trae su propio acento.
+    const personal = userTheme(config);
+    root.dataset.puiTheme = personal || design.theme;
     root.dataset.puiCards = design.cardSize;
     root.dataset.puiMotion = shouldReduceMotion(config) ? 'reduce' : 'full';
     root.dataset.puiHome = config.home.enabled ? 'on' : 'off';
@@ -30,7 +33,7 @@ export function applyDesign(config: PremiumUiConfig): void {
     root.style.setProperty('--pui-hover', String(clamp(design.hoverIntensity ?? 100, 0, 150) / 100));
     root.dataset.puiLazy = config.performance.lazyLoading === false ? 'off' : 'on';
 
-    applyAccent(root, design.accentColor);
+    applyAccent(root, personal ? '' : design.accentColor);
     applyShadowColor(root, design.shadowColor);
     applyHeader(
         root,

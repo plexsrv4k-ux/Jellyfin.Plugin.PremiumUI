@@ -1,8 +1,11 @@
 import { create } from '../core/dom';
 import { t } from '../core/i18n';
-import { shouldReduceMotion } from '../core/config';
+import { applyDesign, shouldReduceMotion } from '../core/config';
+import { onNavigate } from '../core/router';
+import { saveUserTheme, THEMES, userTheme } from '../core/userTheme';
 import type { HomeConfig, PremiumUiConfig } from '../types';
 import { classifySection, normalizeTitle } from './classify';
+import { currentUserId, heroInfo, loadHeroInfo, logoUrl, toggleFavorite, trailerId } from './heroInfo';
 
 export interface HeroController {
     readonly element: HTMLElement;
@@ -27,10 +30,15 @@ const DEFAULT_ITEMS = 12;
 const MAX_ITEMS = 20;
 const ROTATE_MS = 9000;
 const SWIPE_MIN = 48;
+const API_RETRY_MS = 30_000;
+const TRAILER_DELAY_MS = 3000;
+const TRAILER_ROTATE_MS = 45_000;
+const TRAILER_MIN_WIDTH = 800;
+const TRAILER_ORIGIN = 'https://www.youtube-nocookie.com';
 
 /**
  * Hero cinematográfico construido a partir de las tarjetas que Jellyfin ya
- * cargó. No hace peticiones de API propias ni clona el DOM de Jellyfin.
+ * cargó o de la API, según la fuente elegida en el panel.
  *
  * Es un carrusel de sugerencias: rota entre varias tarjetas de las secciones
  * habilitadas y cualquier clic (o Enter) fuera de sus controles abre la ficha
@@ -59,6 +67,17 @@ export function createHero(container: HTMLElement): HeroController {
     const kicker = create('p', 'pui-hero-kicker');
     const title = create('h2', 'pui-hero-title');
     const meta = create('p', 'pui-hero-meta');
+    const logo = create('img', 'pui-hero-logo');
+    logo.alt = '';
+    logo.hidden = true;
+    // El título sigue en el DOM para lectores de pantalla; si el logo no carga,
+    // vuelve a mostrarse.
+    logo.addEventListener('load', () => setLogoVisible(true));
+    logo.addEventListener('error', () => setLogoVisible(false));
+    const facts = create('p', 'pui-hero-facts');
+    facts.hidden = true;
+    const overview = create('p', 'pui-hero-overview');
+    overview.hidden = true;
 
     const actions = create('div', 'pui-hero-actions');
 
@@ -76,8 +95,34 @@ export function createHero(container: HTMLElement): HeroController {
     const moreLabel = create('span', 'pui-hero-label', t('more'));
     more.append(moreIcon, moreLabel);
 
-    actions.append(play, more);
-    body.append(kicker, title, meta, actions);
+    const favorite = create('button', 'pui-hero-button pui-hero-more pui-hero-favorite');
+    favorite.type = 'button';
+    favorite.hidden = true;
+    favorite.title = t('favorite');
+    favorite.setAttribute('aria-label', t('favorite'));
+    const favoriteIcon = create('span', 'material-icons', 'favorite_border');
+    favoriteIcon.setAttribute('aria-hidden', 'true');
+    favorite.append(favoriteIcon);
+
+    actions.append(play, more, favorite);
+    body.append(kicker, logo, title, meta, facts, overview, actions);
+
+    const theme = create('select', 'pui-hero-theme');
+    theme.hidden = true;
+    theme.title = t('theme');
+    theme.setAttribute('aria-label', t('theme'));
+
+    for (const [value, label] of [['', t('serverTheme')], ...Object.entries(THEMES)]) {
+        const option = create('option', undefined, label);
+        option.value = value;
+        theme.append(option);
+    }
+
+    // Contenedor nativo de Jellyfin: al insertarlo como HTML, su polyfill de
+    // componentes le conecta el gestor de `data-action="play"`.
+    const playHost = create('div', 'pui-hero-play-host');
+    playHost.hidden = true;
+    playHost.innerHTML = '<div is="emby-itemscontainer"></div>';
 
     const prev = create('button', 'pui-hero-nav pui-hero-prev');
     prev.type = 'button';
@@ -98,7 +143,7 @@ export function createHero(container: HTMLElement): HeroController {
     const dots = create('div', 'pui-hero-dots');
     dots.hidden = true;
 
-    element.append(slides, shade, body, prev, next, dots);
+    element.append(slides, shade, body, prev, next, dots, theme, playHost);
 
     container.insertBefore(element, container.firstChild);
 
@@ -122,6 +167,9 @@ export function createHero(container: HTMLElement): HeroController {
     let apiSources: HeroSource[] = [];
     let apiKey = '';
     let apiToken = 0;
+    let apiFailedAt = 0;
+    let trailerTimer = 0;
+    let trailerFrame: HTMLIFrameElement | null = null;
 
     const current = (): HeroSource | null => sources[index] ?? null;
 
@@ -164,9 +212,59 @@ export function createHero(container: HTMLElement): HeroController {
         if (action) {
             action.click();
         } else {
-            openDetails();
+            playFromApi(card);
         }
     });
+
+    favorite.addEventListener('click', () => {
+        const id = current()?.card.dataset.id;
+
+        if (!id || favorite.disabled) {
+            return;
+        }
+
+        favorite.disabled = true;
+        toggleFavorite(id).catch((error) => {
+            console.warn('[PremiumUI] no se pudo cambiar el favorito', error);
+        }).finally(() => {
+            favorite.disabled = false;
+            renderInfo();
+        });
+    });
+
+    theme.addEventListener('change', () => {
+        saveUserTheme(theme.value);
+
+        if (lastConfig) {
+            applyDesign(lastConfig);
+        }
+    });
+
+    /**
+     * Las tarjetas de la API no tienen botón nativo. Se coloca una equivalente
+     * en un contenedor de Jellyfin y se pulsa: reproduce con su propio gestor.
+     * Si nadie atiende el clic, burbujea hasta el hero y abre la ficha.
+     */
+    function playFromApi(card: HTMLElement): void {
+        const position = heroInfo(card.dataset.id)?.UserData?.PlaybackPositionTicks ?? 0;
+        const proxy = create('button', 'card itemAction');
+        const isSeries = card.dataset.type === 'Series';
+        proxy.type = 'button';
+        proxy.dataset.id = card.dataset.id;
+        proxy.dataset.serverid = card.dataset.serverid ?? '';
+        proxy.dataset.type = card.dataset.type;
+        proxy.dataset.isfolder = String(isSeries);
+        proxy.dataset.positionticks = String(position);
+        proxy.dataset.action = position > 0 ? 'resume' : 'play';
+
+        if (!isSeries) {
+            proxy.dataset.mediatype = 'Video';
+        }
+
+        playHost.firstElementChild?.replaceChildren(proxy);
+        proxy.click();
+        proxy.remove();
+    }
 
     more.addEventListener('click', openDetails);
 
@@ -174,7 +272,7 @@ export function createHero(container: HTMLElement): HeroController {
     element.addEventListener('click', (event) => {
         const target = event.target as HTMLElement | null;
 
-        if (target && typeof target.closest === 'function' && target.closest('button, a')) {
+        if (target && typeof target.closest === 'function' && target.closest('button:not(.itemAction), a, select')) {
             return;
         }
 
@@ -239,8 +337,19 @@ export function createHero(container: HTMLElement): HeroController {
         goTo(dx < 0 ? index + 1 : index - 1);
     }, { passive: true });
 
-    const onVisibility = (): void => schedule();
+    const onVisibility = (): void => {
+        schedule();
+        scheduleTrailer();
+    };
     document.addEventListener('visibilitychange', onVisibility);
+    // Al salir de Inicio (o empezar a reproducir) el tráiler debe callar.
+    const stopNavigation = onNavigate(() => {
+        if (!isOnScreen()) {
+            stopTrailer();
+        } else if (!trailerFrame && !trailerTimer) {
+            scheduleTrailer();
+        }
+    });
 
     function setPaused(value: boolean): void {
         paused = value;
@@ -270,7 +379,127 @@ export function createHero(container: HTMLElement): HeroController {
         timer = window.setTimeout(() => {
             timer = 0;
             goTo(index + 1);
-        }, ROTATE_MS);
+        }, trailerFrame?.classList.contains('is-playing') ? TRAILER_ROTATE_MS : ROTATE_MS);
+    }
+
+    function isOnScreen(): boolean {
+        const page = element.closest('.page');
+        return element.isConnected && !element.hidden && !page?.classList.contains('hide')
+            && /^#?\/?(?:home|$|\?)/.test(window.location.hash);
+    }
+
+    function stopTrailer(): void {
+        window.clearTimeout(trailerTimer);
+        trailerTimer = 0;
+        trailerFrame?.remove();
+        trailerFrame = null;
+    }
+
+    /**
+     * El tráiler permanece invisible hasta que YouTube confirma que se está
+     * reproduciendo: así un vídeo bloqueado nunca muestra su error.
+     */
+    function onTrailerMessage(event: MessageEvent): void {
+        if (!trailerFrame || event.origin !== TRAILER_ORIGIN || event.source !== trailerFrame.contentWindow) {
+            return;
+        }
+
+        try {
+            const data = JSON.parse(String(event.data)) as { event?: string; info?: { playerState?: number } | null };
+
+            if (data.event === 'onError') {
+                stopTrailer();
+                schedule();
+            } else if (data.info?.playerState === 1 && !trailerFrame.classList.contains('is-playing')) {
+                trailerFrame.classList.add('is-playing');
+                schedule();
+            }
+        } catch {
+            // Mensaje ajeno al protocolo del reproductor.
+        }
+    }
+
+    window.addEventListener('message', onTrailerMessage);
+
+    function scheduleTrailer(): void {
+        stopTrailer();
+
+        const id = lastConfig?.home.heroTrailers
+            ? trailerId(heroInfo(current()?.card.dataset.id))
+            : null;
+
+        if (!id || reduceMotion || document.hidden || window.innerWidth < TRAILER_MIN_WIDTH || !isOnScreen()) {
+            return;
+        }
+
+        trailerTimer = window.setTimeout(() => {
+            trailerTimer = 0;
+
+            if (!isOnScreen()) {
+                return;
+            }
+
+            const frame = create('iframe', 'pui-hero-trailer');
+            frame.allow = 'autoplay; encrypted-media';
+            // YouTube exige el origen; Jellyfin lo oculta en toda la página.
+            frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            frame.tabIndex = -1;
+            frame.src = `${TRAILER_ORIGIN}/embed/${id}`
+                + `?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&loop=1&playlist=${id}`
+                + `&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
+            // Pide al reproductor que informe de su estado.
+            frame.addEventListener('load', () => {
+                frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), TRAILER_ORIGIN);
+            });
+            trailerFrame = frame;
+            slides.append(frame);
+        }, TRAILER_DELAY_MS);
+    }
+
+    function setLogoVisible(visible: boolean): void {
+        logo.hidden = !visible;
+        title.classList.toggle('pui-hero-title-hidden', visible);
+    }
+
+    /** Sinopsis, puntuación, logo y favorito del título mostrado. */
+    function renderInfo(): void {
+        const info = lastConfig?.home.heroDetails ? heroInfo(current()?.card.dataset.id) : null;
+        const parts: string[] = [];
+
+        if (info?.CommunityRating) {
+            parts.push(`★ ${info.CommunityRating.toFixed(1)}`);
+        }
+
+        if (info?.OfficialRating) {
+            parts.push(info.OfficialRating);
+        }
+
+        if (info?.Genres?.length) {
+            parts.push(info.Genres.slice(0, 3).join(', '));
+        }
+
+        setText(facts, parts.join('  ·  '));
+        facts.hidden = parts.length === 0;
+        // La sinopsis puede traer HTML del proveedor: solo interesa su texto.
+        setText(overview, info?.Overview
+            ? new DOMParser().parseFromString(info.Overview, 'text/html').body.textContent ?? ''
+            : '');
+        overview.hidden = !overview.textContent;
+
+        const url = logoUrl(info);
+
+        if (!url) {
+            logo.removeAttribute('src');
+            setLogoVisible(false);
+        } else if (logo.getAttribute('src') !== url) {
+            setLogoVisible(false);
+            logo.src = url;
+        }
+
+        const liked = info?.UserData?.IsFavorite === true;
+        favorite.hidden = !info?.UserData || !window.ApiClient?.updateFavoriteStatus;
+        favorite.setAttribute('aria-pressed', String(liked));
+        setText(favoriteIcon, liked ? 'favorite' : 'favorite_border');
     }
 
     function showImage(url: string, immediate: boolean): void {
@@ -352,6 +581,8 @@ export function createHero(container: HTMLElement): HeroController {
             .querySelector('[data-action="play"], [data-action="resume"]')
             ?.getAttribute('title')?.trim();
         playLabel.textContent = playTitle || t('play');
+        renderInfo();
+        scheduleTrailer();
 
         if (sourceImage && preload) {
             preloadNext();
@@ -417,6 +648,7 @@ export function createHero(container: HTMLElement): HeroController {
         sources = [];
         listKey = '';
         schedule();
+        stopTrailer();
     }
 
     function update(sections: HTMLElement[], config: PremiumUiConfig, options?: HeroOptions): void {
@@ -431,16 +663,21 @@ export function createHero(container: HTMLElement): HeroController {
 
         const source = config.home.heroSource;
         const budget = heroBudget(config.home);
+        theme.hidden = !config.home.userThemes;
+        theme.value = userTheme(config);
+
         const usesApi = !options?.ignoreSource
             && (source === 'random' || source === 'movies' || source === 'series')
             && Boolean(window.ApiClient);
         let found: HeroSource[] = [];
 
         if (usesApi) {
-            const key = `${source}|${budget}|${window.ApiClient?.serverId?.() ?? ''}`;
+            const key = `${source}|${budget}|${window.ApiClient?.serverId?.() ?? ''}|${currentUserId()}`;
+            const retry = apiFailedAt > 0 && Date.now() - apiFailedAt > API_RETRY_MS;
 
-            if (key !== apiKey) {
+            if (key !== apiKey || retry) {
                 apiKey = key;
+                apiFailedAt = 0;
                 apiSources = [];
                 const token = ++apiToken;
 
@@ -453,6 +690,7 @@ export function createHero(container: HTMLElement): HeroController {
                     update(lastSections, lastConfig ?? config, lastOptions);
                 }).catch(() => {
                     if (token === apiToken) {
+                        apiFailedAt = Date.now();
                         apiSources = [];
                         update(lastSections, lastConfig ?? config, lastOptions);
                     }
@@ -502,6 +740,16 @@ export function createHero(container: HTMLElement): HeroController {
         element.hidden = false;
         render();
         schedule();
+
+        if (config.home.heroDetails || config.home.heroTrailers) {
+            const ids = sources.map((entry) => entry.card.dataset.id ?? '').filter(Boolean);
+            loadHeroInfo(ids, () => {
+                renderInfo();
+                scheduleTrailer();
+            });
+        }
+
+        renderInfo();
     }
 
     return {
@@ -515,12 +763,25 @@ export function createHero(container: HTMLElement): HeroController {
             }
 
             document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('message', onTrailerMessage);
+            stopNavigation();
+            stopTrailer();
             element.remove();
             sources = [];
             listKey = '';
             renderedKey = '';
         }
     };
+}
+
+/**
+ * Reasignar el mismo texto también es una mutación del DOM y volvería a
+ * despertar al observer de Inicio sin fin.
+ */
+function setText(element: HTMLElement, value: string): void {
+    if (element.textContent !== value) {
+        element.textContent = value;
+    }
 }
 
 function collectSources(
@@ -699,8 +960,10 @@ function highResolution(source: string): string {
         if (url.pathname.includes('/Images/')) {
             url.searchParams.delete('maxWidth');
             url.searchParams.delete('maxHeight');
-            url.searchParams.set('fillWidth', '1920');
-            url.searchParams.set('fillHeight', '1080');
+            // En móvil 720p basta y ahorra datos y trabajo al servidor.
+            const small = window.innerWidth <= 800;
+            url.searchParams.set('fillWidth', small ? '1280' : '1920');
+            url.searchParams.set('fillHeight', small ? '720' : '1080');
             url.searchParams.set('quality', '90');
         }
 
@@ -771,7 +1034,9 @@ async function fetchHeroItems(source: string, budget: number): Promise<HeroSourc
         : source === 'series'
             ? 'Series'
             : 'Movie,Series';
+    const user = currentUserId();
     const url = `${itemsUrl()}?Recursive=true`
+        + (user ? `&userId=${encodeURIComponent(user)}` : '')
         + `&IncludeItemTypes=${types}`
         + '&SortBy=Random'
         + `&Limit=${budget}`

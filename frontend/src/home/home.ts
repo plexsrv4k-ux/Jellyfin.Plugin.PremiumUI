@@ -1,6 +1,7 @@
 import type { PremiumUiConfig } from '../types';
 import { createHero, type HeroController } from './hero';
 import { applySectionVisibility, applyRecentLimit, getHomeSections, orderSections } from './sections';
+import { applyExtraRows } from './extraRows';
 import { applyRecommendations } from './recommendations';
 import { applyStudioSections } from './studios';
 
@@ -107,6 +108,7 @@ function refresh(state: HomeState): void {
         state.hero.update(getHomeSections(sections), state.config);
         applyStudioSections(sections, state.config.home);
         applyRecommendations(sections, state.config.home);
+        applyExtraRows(sections, state.config.home);
     } finally {
         // Las mutaciones propias del reordenado se ignoran en la siguiente pasada.
         window.setTimeout(() => {

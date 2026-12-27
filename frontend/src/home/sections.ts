@@ -111,7 +111,8 @@ export function getHomeSections(container: HTMLElement): HTMLElement[] {
     // Jellyfin envuelve algunas secciones en `<div class="sectionN">`; hay que
     // incluirlas o el hero no encuentra las tarjetas de Películas/Series.
     return Array.from(container.querySelectorAll<HTMLElement>('.verticalSection'))
-        .filter((element) => !element.parentElement?.closest('.verticalSection'));
+        .filter((element) => !element.dataset.puiExtraRow
+            && !element.parentElement?.closest('.verticalSection'));
 }
 
 /**
