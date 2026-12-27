@@ -84,7 +84,7 @@ const config = {
 };
 
 const dom = new JSDOM(
-    `<!doctype html><html><head></head><body>
+    `<!doctype html><html lang="es"><head></head><body>
         <header class="MuiAppBar-root">
             <div class="MuiToolbar-root">
                 <div class="MuiStack-root">
